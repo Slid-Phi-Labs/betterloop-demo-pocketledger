@@ -5,6 +5,14 @@ It contains no Slid Phi Labs production code, no customer data, no real
 credentials, and no BetterLoop source code. BetterLoop runs from outside
 this repository and leaves only measurements, journals, reports, and seals.
 
+## Watch
+
+Captioned screen recording (88s, silent with explanatory text cards):
+[v1.0.0 release](https://github.com/Slid-Phi-Labs/betterloop-demo-pocketledger/releases/tag/v1.0.0)
+— assets `betterloop-pocketledger-demo-captioned.mp4` and
+`betterloop-pocketledger-demo.srt`. The recording is a transparent replay
+from a fresh public clone (`demo/replay.ps1`), not a staged animation.
+
 ## Promise of the demo
 
 “Polite Programming”: software can prove what changed, what was measured,
