@@ -69,6 +69,18 @@ def _percent_cents(cents, bps):
     ))
 
 
+def _price(subtotal_cents):
+    """Single pricing policy: discount is decided on subtotal, then tax."""
+    discount_cents = (
+        _percent_cents(subtotal_cents, DISCOUNT_RATE_BPS)
+        if subtotal_cents >= DISCOUNT_THRESHOLD_CENTS
+        else 0
+    )
+    discounted = subtotal_cents - discount_cents
+    total_cents = discounted + _percent_cents(discounted, TAX_RATE_BPS)
+    return discount_cents, total_cents
+
+
 def _csv_safe(value):
     text = str(value)
     if text.lstrip()[:1] in {"=", "+", "-", "@", "\t", "\r"}:
@@ -255,13 +267,7 @@ class Ledger:
             category: category_cents[category] / 100
             for category in sorted(category_cents)
         }
-        discount_cents = (
-            _percent_cents(subtotal_cents, DISCOUNT_RATE_BPS)
-            if subtotal_cents >= DISCOUNT_THRESHOLD_CENTS
-            else 0
-        )
-        taxed_cents = subtotal_cents - discount_cents
-        total_cents = taxed_cents + _percent_cents(taxed_cents, TAX_RATE_BPS)
+        discount_cents, total_cents = _price(subtotal_cents)
         return {
             "month": str(month),
             "count": len(selected),
@@ -277,15 +283,7 @@ class Ledger:
 
     def summary(self):
         subtotal_cents = sum(_amount_cents(r) for r in self.data["expenses"])
-        # Baseline defect D11 (until pass 10): summary decides discount from
-        # the taxed total while monthly_report uses the raw subtotal.
-        taxed_cents = subtotal_cents + _percent_cents(subtotal_cents, TAX_RATE_BPS)
-        discount_cents = (
-            _percent_cents(taxed_cents, DISCOUNT_RATE_BPS)
-            if taxed_cents >= DISCOUNT_THRESHOLD_CENTS
-            else 0
-        )
-        total_cents = taxed_cents - discount_cents
+        discount_cents, total_cents = _price(subtotal_cents)
         return {
             "count": len(self.data["expenses"]),
             "subtotal": subtotal_cents / 100,

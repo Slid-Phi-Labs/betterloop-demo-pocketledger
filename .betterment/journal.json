@@ -328,5 +328,38 @@
       "export_ms": 14.985
     },
     "bench_exit": 0
+  },
+  {
+    "label": "pass 09/12: aggregate monthly report in one pass",
+    "time": "2026-12-08T15:31:54",
+    "sha": "e80ebfc",
+    "tests_pass": true,
+    "test_exit": 0,
+    "test_tail": [
+      "24 passed in 2.53s"
+    ],
+    "gates": [
+      {
+        "cmd": [
+          "python",
+          "-m",
+          "compileall",
+          "-q",
+          "src",
+          "tests",
+          "demo",
+          "bench.py"
+        ],
+        "exit": 0,
+        "tail": []
+      }
+    ],
+    "bench": {
+      "load_ms": 8.012,
+      "search_ms": 0.468,
+      "report_ms": 21.301,
+      "export_ms": 10.786
+    },
+    "bench_exit": 0
   }
 ]
