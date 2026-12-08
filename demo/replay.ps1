@@ -2,6 +2,7 @@
 # Runs entirely from the public GitHub repo: baseline failures first,
 # then the sealed result. No private code, data, or credentials involved.
 $ErrorActionPreference = 'Stop'
+try { $host.ui.RawUI.WindowTitle = 'BetterLoop Demo' } catch {}
 $host.ui.RawUI.WindowTitle = 'BetterLoop Demo'
 try { mode con: cols=118 lines=42 | Out-Null } catch {}
 $env:PYTHONIOENCODING = 'utf-8'
