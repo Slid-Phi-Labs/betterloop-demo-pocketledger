@@ -1,0 +1,28 @@
+{
+  "test_cmd": [
+    "python",
+    "-m",
+    "pytest",
+    "-q"
+  ],
+  "bench_cmd": [
+    "python",
+    "bench.py"
+  ],
+  "gate_cmds": [
+    [
+      "python",
+      "-m",
+      "compileall",
+      "-q",
+      "src",
+      "tests",
+      "demo",
+      "bench.py"
+    ]
+  ],
+  "base_ref": "261fe3f1437d21975a43b3d7ac774634221f981b",
+  "branch": "betterment/pocketledger-x12",
+  "higher_is_better": [],
+  "timeout_sec": 180
+}
