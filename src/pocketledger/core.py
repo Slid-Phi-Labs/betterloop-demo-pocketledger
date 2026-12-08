@@ -14,13 +14,14 @@ import os
 import secrets
 import tempfile
 from datetime import date, datetime, timedelta
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from pathlib import Path
 
 
 PBKDF2_ITERATIONS = 210_000
-DISCOUNT_THRESHOLD = 100.0
-DISCOUNT_RATE = 0.10
-TAX_RATE = 0.08
+DISCOUNT_THRESHOLD_CENTS = 10_000
+DISCOUNT_RATE_BPS = 1_000
+TAX_RATE_BPS = 800
 LAST_SEARCH_RESULTS = []
 
 
@@ -35,6 +36,35 @@ def _parse_date(value):
 
 def money(value):
     return "$" + format(float(value), ".2f")
+
+
+def _to_cents(amount):
+    try:
+        cents = (Decimal(str(amount)) * 100).quantize(
+            Decimal("1"), rounding=ROUND_HALF_UP
+        )
+    except (InvalidOperation, ValueError, OverflowError) as exc:
+        raise LedgerError("amount must be a decimal number") from exc
+    return int(cents)
+
+
+def _amount_cents(record):
+    cents = record.get("amount_cents")
+    if isinstance(cents, bool) or not isinstance(cents, int):
+        raise LedgerError("corrupt database: amount_cents must be an integer")
+    return cents
+
+
+def _public_record(record):
+    out = dict(record)
+    out["amount"] = _amount_cents(record) / 100
+    return out
+
+
+def _percent_cents(cents, bps):
+    return int((Decimal(cents) * bps / Decimal(10_000)).quantize(
+        Decimal("1"), rounding=ROUND_HALF_UP
+    ))
 
 
 def _csv_safe(value):
@@ -82,6 +112,18 @@ class Ledger:
             self._legacy_pin = str(legacy_pin)
         data.setdefault("pin_hash", None)
         data.setdefault("expenses", [])
+        if not isinstance(data["expenses"], list):
+            raise LedgerError("corrupt database: expenses must be a list")
+        for record in data["expenses"]:
+            if not isinstance(record, dict):
+                raise LedgerError("corrupt database: expense must be an object")
+            if "amount_cents" not in record:
+                if "amount" not in record:
+                    raise LedgerError("corrupt database: expense amount missing")
+                record["amount_cents"] = _to_cents(record.pop("amount"))
+            else:
+                record.pop("amount", None)
+                _amount_cents(record)
         return data
 
     def _migrate_legacy_pin(self):
@@ -141,15 +183,15 @@ class Ledger:
             "id": expense_id or f"exp-{len(self.data['expenses']) + 1}",
             "date": when.isoformat(),
             "category": str(category),
-            "amount": float(amount),
+            "amount_cents": _to_cents(amount),
             "description": str(description),
         }
         self.data["expenses"].append(record)
         self.save()
-        return record
+        return _public_record(record)
 
     def list_expenses(self):
-        return list(self.data["expenses"])
+        return [_public_record(record) for record in self.data["expenses"]]
 
     def search(self, term):
         """Search descriptions/categories (baseline: deliberately quadratic)."""
@@ -165,7 +207,7 @@ class Ledger:
                     category_count += 1
             haystack = f"{record['description']} {record['category']}".lower()
             if needle in haystack and category_count > 0:
-                results.append(record)
+                results.append(_public_record(record))
         LAST_SEARCH_RESULTS = results
         return results
 
@@ -194,37 +236,51 @@ class Ledger:
             ordered = sorted(self.data["expenses"], key=lambda r: (r["date"], r["id"]))
             selected_ids = {r["id"] for r in selected}
             categories[category] = sum(
-                float(r["amount"])
+                _amount_cents(r)
                 for r in ordered
                 if r["id"] in selected_ids and r["category"] == category
-            )
-        subtotal = sum(float(r["amount"]) for r in selected)
-        discount = subtotal * DISCOUNT_RATE if subtotal >= DISCOUNT_THRESHOLD else 0.0
-        taxed = (subtotal - discount) * (1 + TAX_RATE)
+            ) / 100
+        subtotal_cents = sum(_amount_cents(r) for r in selected)
+        discount_cents = (
+            _percent_cents(subtotal_cents, DISCOUNT_RATE_BPS)
+            if subtotal_cents >= DISCOUNT_THRESHOLD_CENTS
+            else 0
+        )
+        taxed_cents = subtotal_cents - discount_cents
+        total_cents = taxed_cents + _percent_cents(taxed_cents, TAX_RATE_BPS)
         return {
             "month": str(month),
             "count": len(selected),
             "categories": categories,
-            "subtotal": subtotal,
-            "discount": discount,
-            "total": taxed,
-            "total_display": money(taxed),
+            "subtotal": subtotal_cents / 100,
+            "subtotal_cents": subtotal_cents,
+            "discount": discount_cents / 100,
+            "discount_cents": discount_cents,
+            "total": total_cents / 100,
+            "total_cents": total_cents,
+            "total_display": money(total_cents / 100),
         }
 
     def summary(self):
-        subtotal = sum(float(r["amount"]) for r in self.data["expenses"])
-        # Baseline defect D11: summary decides the discount from the taxed
-        # total; monthly_report decides it from subtotal, so totals disagree
-        # for subtotals just below the threshold.
-        taxed = subtotal * (1 + TAX_RATE)
-        discount = taxed * DISCOUNT_RATE if taxed >= DISCOUNT_THRESHOLD else 0.0
-        total = taxed - discount
+        subtotal_cents = sum(_amount_cents(r) for r in self.data["expenses"])
+        # Baseline defect D11 (until pass 10): summary decides discount from
+        # the taxed total while monthly_report uses the raw subtotal.
+        taxed_cents = subtotal_cents + _percent_cents(subtotal_cents, TAX_RATE_BPS)
+        discount_cents = (
+            _percent_cents(taxed_cents, DISCOUNT_RATE_BPS)
+            if taxed_cents >= DISCOUNT_THRESHOLD_CENTS
+            else 0
+        )
+        total_cents = taxed_cents - discount_cents
         return {
             "count": len(self.data["expenses"]),
-            "subtotal": subtotal,
-            "discount": discount,
-            "total": total,
-            "total_display": money(total),
+            "subtotal": subtotal_cents / 100,
+            "subtotal_cents": subtotal_cents,
+            "discount": discount_cents / 100,
+            "discount_cents": discount_cents,
+            "total": total_cents / 100,
+            "total_cents": total_cents,
+            "total_display": money(total_cents / 100),
         }
 
     def export_path(self, filename):
@@ -249,7 +305,7 @@ class Ledger:
                         _csv_safe(record["id"]),
                         record["date"],
                         _csv_safe(record["category"]),
-                        record["amount"],
+                        format(_amount_cents(record) / 100, ".2f"),
                         _csv_safe(record["description"]),
                     ]
                 )

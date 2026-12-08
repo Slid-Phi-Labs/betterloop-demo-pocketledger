@@ -163,5 +163,38 @@
       "export_ms": 6.174
     },
     "bench_exit": 0
+  },
+  {
+    "label": "pass 04/12: neutralize spreadsheet formulas in CSV exports",
+    "time": "2026-12-08T14:04:09",
+    "sha": "3eb9e8d",
+    "tests_pass": true,
+    "test_exit": 0,
+    "test_tail": [
+      "16 passed in 1.72s"
+    ],
+    "gates": [
+      {
+        "cmd": [
+          "python",
+          "-m",
+          "compileall",
+          "-q",
+          "src",
+          "tests",
+          "demo",
+          "bench.py"
+        ],
+        "exit": 0,
+        "tail": []
+      }
+    ],
+    "bench": {
+      "load_ms": 5.136,
+      "search_ms": 2337.865,
+      "report_ms": 1086.084,
+      "export_ms": 6.822
+    },
+    "bench_exit": 0
   }
 ]
