@@ -240,23 +240,21 @@ class Ledger:
     def monthly_report(self, month):
         start, end = self._month_bounds(month)
         selected = []
-        # Baseline defect D10: repeatedly sorts the entire ledger inside
-        # category aggregation instead of doing one pass.
+        category_cents = {}
+        subtotal_cents = 0
         for record in self.data["expenses"]:
             when = _parse_date(record["date"])
             if start <= when < end:
                 selected.append(record)
-
-        categories = {}
-        for category in sorted({r["category"] for r in self.data["expenses"]}):
-            ordered = sorted(self.data["expenses"], key=lambda r: (r["date"], r["id"]))
-            selected_ids = {r["id"] for r in selected}
-            categories[category] = sum(
-                _amount_cents(r)
-                for r in ordered
-                if r["id"] in selected_ids and r["category"] == category
-            ) / 100
-        subtotal_cents = sum(_amount_cents(r) for r in selected)
+                cents = _amount_cents(record)
+                category_cents[record["category"]] = (
+                    category_cents.get(record["category"], 0) + cents
+                )
+                subtotal_cents += cents
+        categories = {
+            category: category_cents[category] / 100
+            for category in sorted(category_cents)
+        }
         discount_cents = (
             _percent_cents(subtotal_cents, DISCOUNT_RATE_BPS)
             if subtotal_cents >= DISCOUNT_THRESHOLD_CENTS

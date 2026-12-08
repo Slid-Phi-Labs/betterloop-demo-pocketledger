@@ -295,5 +295,38 @@
       "export_ms": 38.75
     },
     "bench_exit": 0
+  },
+  {
+    "label": "pass 08/12: make search single-pass",
+    "time": "2026-12-08T15:31:17",
+    "sha": "97f4358",
+    "tests_pass": true,
+    "test_exit": 0,
+    "test_tail": [
+      "23 passed in 2.80s"
+    ],
+    "gates": [
+      {
+        "cmd": [
+          "python",
+          "-m",
+          "compileall",
+          "-q",
+          "src",
+          "tests",
+          "demo",
+          "bench.py"
+        ],
+        "exit": 0,
+        "tail": []
+      }
+    ],
+    "bench": {
+      "load_ms": 9.495,
+      "search_ms": 0.515,
+      "report_ms": 1542.292,
+      "export_ms": 14.985
+    },
+    "bench_exit": 0
   }
 ]
