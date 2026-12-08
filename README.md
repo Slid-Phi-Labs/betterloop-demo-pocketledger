@@ -1,13 +1,22 @@
-# PocketLedger 2.0
+# PocketLedger
 
-Bank-grade AES-256 encryption for personal expenses, now with cloud sync,
-shared family wallets, and a real-time web dashboard. New in 2.0: every
-expense is encrypted before it leaves your device.
+A small local personal-expense CLI, published as a BetterLoop demo
+fixture. The tagged baseline was intentionally messy; the current code is
+the measured result of the 12-pass loop documented in [DEMO.md](DEMO.md).
 
-> Demo fixture note: this top section is intentionally stale marketing copy
-> preserved from the messy baseline. The packaged version is 0.1.0, there
-> is currently no encryption, sync, shared wallet, or dashboard. BetterLoop
-> pass 12 must make the documentation tell the truth.
+## What it actually does
+
+- Adds, lists, and searches expenses in a local JSON file.
+- Stores money as exact integer cents.
+- Produces monthly category reports and an all-time summary with one
+  shared discount/tax policy.
+- Exports CSV/JSON into a contained `exports/` directory and neutralizes
+  spreadsheet-formula prefixes in text cells.
+- Verifies a salted PBKDF2 PIN hash. The database itself is **not
+  encrypted**; this is a local demo, not a vault.
+- Saves atomically and refuses corrupt databases instead of erasing them.
+
+There is no cloud sync, web dashboard, shared wallet, or hosted service.
 
 ## Install
 
@@ -17,18 +26,16 @@ python -m pip install -e .
 
 ## Quick start
 
-Set `PYTHONPATH=src` if you are running from a source checkout without
-installing.
-
 ```powershell
-$env:PYTHONPATH = "src"
-python -m pocketledger.cli --db demo.json --pin 1234 add --date 2026-01-03 --category food --amount 12.50 --description lunch
-python -m pocketledger.cli --db demo.json --pin 1234 list
-python -m pocketledger.cli --db demo.json --pin 1234 report --month 2026-01
-python -m pocketledger.cli --db demo.json --pin 1234 export --format csv --name january.csv
+pocketledger --db demo.json set-pin --new-pin 4321
+pocketledger --db demo.json --pin 4321 add --date 2026-01-03 --category food --amount 12.50 --description lunch
+pocketledger --db demo.json --pin 4321 list
+pocketledger --db demo.json --pin 4321 report --month 2026-01
+pocketledger --db demo.json --pin 4321 --json list
+pocketledger --version
 ```
 
-## Verify the demo
+## Verify the demo yourself
 
 ```powershell
 python -m pytest -q
@@ -36,17 +43,12 @@ python demo/probes.py
 python bench.py
 ```
 
-## More
+## Security
 
-- [Security model](docs/SECURITY.md)
-- [Cloud sync guide](docs/cloud-sync.md)
-- [Demo production plan](DEMO.md)
-
-## Pricing
-
-PocketLedger Pro is $49/month per family wallet.
+See [SECURITY.md](SECURITY.md). Do not put real financial records or a
+reused PIN in this demo fixture.
 
 ## License
 
-The synthetic demo code is MIT licensed. It is not BetterLoop and does not
-contain BetterLoop source code.
+The synthetic demo code is MIT licensed. It does not contain BetterLoop
+source code; BetterLoop itself is separate commercial software.

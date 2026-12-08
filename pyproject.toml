@@ -4,11 +4,19 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pocketledger-demo"
-version = "0.1.0"
-description = "A deliberately messy personal expense CLI used as a BetterLoop demo fixture"
+version = "1.0.0"
+description = "A small local personal expense CLI used as a public BetterLoop demo fixture"
 readme = "README.md"
 requires-python = ">=3.11"
+license = {text = "MIT"}
+authors = [{name = "Slid Phi Labs", email = "corey@slidphilabs.com"}]
+keywords = ["demo", "expenses", "cli", "betterloop"]
 dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/Slid-Phi-Labs/betterloop-demo-pocketledger"
+Repository = "https://github.com/Slid-Phi-Labs/betterloop-demo-pocketledger"
+Issues = "https://github.com/Slid-Phi-Labs/betterloop-demo-pocketledger/issues"
 
 [project.scripts]
 pocketledger = "pocketledger.cli:main"

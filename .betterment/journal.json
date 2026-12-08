@@ -394,5 +394,38 @@
       "export_ms": 12.408
     },
     "bench_exit": 0
+  },
+  {
+    "label": "pass 11/12: stabilize CLI JSON, sorting, and version",
+    "time": "2026-12-08T15:33:20",
+    "sha": "8dc8128",
+    "tests_pass": true,
+    "test_exit": 0,
+    "test_tail": [
+      "28 passed in 3.64s"
+    ],
+    "gates": [
+      {
+        "cmd": [
+          "python",
+          "-m",
+          "compileall",
+          "-q",
+          "src",
+          "tests",
+          "demo",
+          "bench.py"
+        ],
+        "exit": 0,
+        "tail": []
+      }
+    ],
+    "bench": {
+      "load_ms": 7.898,
+      "search_ms": 0.579,
+      "report_ms": 21.851,
+      "export_ms": 10.275
+    },
+    "bench_exit": 0
   }
 ]

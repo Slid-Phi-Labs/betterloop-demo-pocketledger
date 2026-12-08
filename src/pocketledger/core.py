@@ -1,7 +1,7 @@
 """PocketLedger core.
 
-BASELINE WARNING: this module intentionally contains the defects catalogued
-in DEMO.md. The betterment passes remove them one at a time under tests.
+The tagged baseline intentionally contained the defects catalogued in
+DEMO.md; the sealed head removes them one at a time under tests.
 """
 
 from __future__ import annotations
