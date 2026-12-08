@@ -1,0 +1,96 @@
+"""PocketLedger command line interface (intentionally rough baseline)."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+
+from .core import Ledger, money
+
+
+def build_parser():
+    parser = argparse.ArgumentParser(prog="pocketledger", description="Local expenses")
+    parser.add_argument("--db", default=os.environ.get("POCKETLEDGER_DB", "pocketledger.json"))
+    parser.add_argument("--pin", default=os.environ.get("POCKETLEDGER_PIN", ""))
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    add = sub.add_parser("add", help="add an expense")
+    add.add_argument("--date", required=True)
+    add.add_argument("--category", required=True)
+    add.add_argument("--amount", required=True, type=float)
+    add.add_argument("--description", required=True)
+    add.add_argument("--id", dest="expense_id")
+
+    sub.add_parser("list", help="list expenses")
+
+    search = sub.add_parser("search", help="search expenses")
+    search.add_argument("term")
+
+    report = sub.add_parser("report", help="monthly report")
+    report.add_argument("--month", required=True)
+
+    sub.add_parser("summary", help="all-time summary")
+
+    export = sub.add_parser("export", help="export expenses")
+    export.add_argument("--format", choices=["csv", "json"], default="csv")
+    export.add_argument("--name", required=True)
+    return parser
+
+
+def main(argv=None):
+    args = build_parser().parse_args(argv)
+    ledger = Ledger(args.db)
+
+    # Baseline defect D08: bad input escapes as a traceback and errors do
+    # not share a stable machine-readable contract.
+    if not ledger.verify_pin(args.pin):
+        print(f"wrong PIN for database {ledger.database_path()}", file=sys.stderr)
+        return 9
+
+    if args.command == "add":
+        record = ledger.add_expense(
+            args.date,
+            args.category,
+            args.amount,
+            args.description,
+            expense_id=args.expense_id,
+        )
+        print("added " + json.dumps(record, sort_keys=True))
+        return 0
+
+    if args.command == "list":
+        for record in ledger.list_expenses():
+            print(
+                f"{record['date']} {record['id']} {record['category']} "
+                f"{money(record['amount'])} {record['description']}"
+            )
+        return 0
+
+    if args.command == "search":
+        for record in ledger.search(args.term):
+            print(json.dumps(record, sort_keys=True))
+        return 0
+
+    if args.command == "report":
+        print(json.dumps(ledger.monthly_report(args.month), indent=2, sort_keys=True))
+        return 0
+
+    if args.command == "summary":
+        print(json.dumps(ledger.summary(), indent=2, sort_keys=True))
+        return 0
+
+    if args.command == "export":
+        if args.format == "csv":
+            target = ledger.export_csv(args.name)
+        else:
+            target = ledger.export_json(args.name)
+        print(f"exported to {target}")
+        return 0
+
+    return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
