@@ -53,6 +53,7 @@ def _hash_pin(pin, salt=None, iterations=PBKDF2_ITERATIONS):
 class Ledger:
     def __init__(self, path):
         self.path = Path(path)
+        self._legacy_pin = None
         self.data = self._load_file()
 
     def _load_file(self):
@@ -66,16 +67,23 @@ class Ledger:
             raise LedgerError(f"corrupt database: {exc.__class__.__name__}") from exc
         if not isinstance(data, dict):
             raise LedgerError("corrupt database: root must be an object")
-        # Migrate a legacy plaintext PIN in memory. The next save persists
-        # only the salted hash; a fresh database has no default credential.
+        # Hold a legacy plaintext PIN only until successful verification or
+        # the next save. Hashing on every read-only load would make opening
+        # an untouched legacy database pay the migration cost repeatedly.
         legacy_pin = data.pop("pin", None)
         if legacy_pin is not None and not data.get("pin_hash"):
-            data["pin_hash"] = _hash_pin(legacy_pin)
+            self._legacy_pin = str(legacy_pin)
         data.setdefault("pin_hash", None)
         data.setdefault("expenses", [])
         return data
 
+    def _migrate_legacy_pin(self):
+        if self._legacy_pin is not None and not self.data.get("pin_hash"):
+            self.data["pin_hash"] = _hash_pin(self._legacy_pin)
+        self._legacy_pin = None
+
     def save(self):
+        self._migrate_legacy_pin()
         self.path.parent.mkdir(parents=True, exist_ok=True)
         fd, tmp_name = tempfile.mkstemp(
             dir=str(self.path.parent), prefix=self.path.name + ".", suffix=".tmp"
@@ -94,18 +102,25 @@ class Ledger:
             raise
 
     def has_pin(self):
-        return isinstance(self.data.get("pin_hash"), dict)
+        return isinstance(self.data.get("pin_hash"), dict) or self._legacy_pin is not None
 
     def set_pin(self, pin):
         if not isinstance(pin, str) or not (4 <= len(pin) <= 64):
             raise LedgerError("PIN must be 4-64 characters")
+        self._legacy_pin = None
         self.data["pin_hash"] = _hash_pin(pin)
         self.save()
 
     def verify_pin(self, pin):
         stored = self.data.get("pin_hash")
         if not isinstance(stored, dict):
-            return False
+            if self._legacy_pin is None:
+                return False
+            if not hmac.compare_digest(str(pin), self._legacy_pin):
+                return False
+            self._migrate_legacy_pin()
+            self.save()
+            return True
         try:
             candidate = _hash_pin(pin, stored["salt"], stored["iterations"])
         except Exception:

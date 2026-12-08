@@ -64,5 +64,38 @@
       "export_ms": 4.332
     },
     "bench_exit": 0
+  },
+  {
+    "label": "pass 02/12: remove default PIN and hash credentials",
+    "time": "2026-12-08T14:00:40",
+    "sha": "151a281",
+    "tests_pass": true,
+    "test_exit": 0,
+    "test_tail": [
+      "12 passed in 1.63s"
+    ],
+    "gates": [
+      {
+        "cmd": [
+          "python",
+          "-m",
+          "compileall",
+          "-q",
+          "src",
+          "tests",
+          "demo",
+          "bench.py"
+        ],
+        "exit": 0,
+        "tail": []
+      }
+    ],
+    "bench": {
+      "load_ms": 78.159,
+      "search_ms": 2678.652,
+      "report_ms": 2267.1,
+      "export_ms": 7.528
+    },
+    "bench_exit": 0
   }
 ]
