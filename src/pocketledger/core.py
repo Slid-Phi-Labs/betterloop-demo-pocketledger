@@ -221,8 +221,14 @@ class Ledger:
         }
 
     def export_path(self, filename):
-        # Baseline defect D03: caller-controlled path escapes exports/.
-        return Path("exports") / str(filename)
+        name = str(filename)
+        if not name or Path(name).name != name or name in {".", ".."}:
+            raise LedgerError("export filename must be a plain file name")
+        root = (Path.cwd() / "exports").resolve()
+        target = (root / name).resolve()
+        if target.parent != root:
+            raise LedgerError("export path escapes exports directory")
+        return target
 
     def export_csv(self, filename):
         target = self.export_path(filename)

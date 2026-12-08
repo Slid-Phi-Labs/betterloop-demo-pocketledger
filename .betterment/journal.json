@@ -97,5 +97,38 @@
       "export_ms": 7.528
     },
     "bench_exit": 0
+  },
+  {
+    "label": "pass 02 correction: migrate legacy PIN lazily on verify or save",
+    "time": "2026-12-08T14:02:21",
+    "sha": "152b884",
+    "tests_pass": true,
+    "test_exit": 0,
+    "test_tail": [
+      "12 passed in 1.39s"
+    ],
+    "gates": [
+      {
+        "cmd": [
+          "python",
+          "-m",
+          "compileall",
+          "-q",
+          "src",
+          "tests",
+          "demo",
+          "bench.py"
+        ],
+        "exit": 0,
+        "tail": []
+      }
+    ],
+    "bench": {
+      "load_ms": 3.018,
+      "search_ms": 2910.4,
+      "report_ms": 1598.553,
+      "export_ms": 15.067
+    },
+    "bench_exit": 0
   }
 ]

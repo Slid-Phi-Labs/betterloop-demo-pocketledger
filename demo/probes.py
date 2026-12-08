@@ -49,7 +49,10 @@ def d03(root):
     cwd = Path.cwd()
     os.chdir(root)
     try:
-        ledger.export_csv("../escape.csv")
+        try:
+            ledger.export_csv("../escape.csv")
+        except Exception:
+            return False
     finally:
         os.chdir(cwd)
     return (root / "escape.csv").exists()
