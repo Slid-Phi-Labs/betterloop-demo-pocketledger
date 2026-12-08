@@ -37,6 +37,13 @@ def money(value):
     return "$" + format(float(value), ".2f")
 
 
+def _csv_safe(value):
+    text = str(value)
+    if text.lstrip()[:1] in {"=", "+", "-", "@", "\t", "\r"}:
+        return "'" + text
+    return text
+
+
 def _hash_pin(pin, salt=None, iterations=PBKDF2_ITERATIONS):
     salt_bytes = secrets.token_bytes(16) if salt is None else bytes.fromhex(salt)
     digest = hashlib.pbkdf2_hmac(
@@ -237,14 +244,13 @@ class Ledger:
             writer = csv.writer(handle)
             writer.writerow(["id", "date", "category", "amount", "description"])
             for record in self.data["expenses"]:
-                # Baseline defect D04: raw spreadsheet formulas are exported.
                 writer.writerow(
                     [
-                        record["id"],
+                        _csv_safe(record["id"]),
                         record["date"],
-                        record["category"],
+                        _csv_safe(record["category"]),
                         record["amount"],
-                        record["description"],
+                        _csv_safe(record["description"]),
                     ]
                 )
         return target

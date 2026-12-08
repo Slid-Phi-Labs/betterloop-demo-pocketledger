@@ -130,5 +130,38 @@
       "export_ms": 15.067
     },
     "bench_exit": 0
+  },
+  {
+    "label": "pass 03/12: contain exports to the exports directory",
+    "time": "2026-12-08T14:03:20",
+    "sha": "49dee76",
+    "tests_pass": true,
+    "test_exit": 0,
+    "test_tail": [
+      "15 passed in 1.64s"
+    ],
+    "gates": [
+      {
+        "cmd": [
+          "python",
+          "-m",
+          "compileall",
+          "-q",
+          "src",
+          "tests",
+          "demo",
+          "bench.py"
+        ],
+        "exit": 0,
+        "tail": []
+      }
+    ],
+    "bench": {
+      "load_ms": 3.099,
+      "search_ms": 2099.982,
+      "report_ms": 1059.514,
+      "export_ms": 6.174
+    },
+    "bench_exit": 0
   }
 ]
