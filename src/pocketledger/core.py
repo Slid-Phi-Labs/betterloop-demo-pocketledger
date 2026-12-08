@@ -217,20 +217,14 @@ class Ledger:
         return [_public_record(record) for record in self.data["expenses"]]
 
     def search(self, term):
-        """Search descriptions/categories (baseline: deliberately quadratic)."""
+        """Search descriptions/categories in one pass."""
         global LAST_SEARCH_RESULTS
         needle = str(term).lower()
-        results = []
-        # Baseline defects D09: reload-free but rescans all records for each
-        # candidate just to compute a category count nobody needs.
-        for record in self.data["expenses"]:
-            category_count = 0
-            for other in self.data["expenses"]:
-                if other["category"].lower() == record["category"].lower():
-                    category_count += 1
-            haystack = f"{record['description']} {record['category']}".lower()
-            if needle in haystack and category_count > 0:
-                results.append(_public_record(record))
+        results = [
+            _public_record(record)
+            for record in self.data["expenses"]
+            if needle in f"{record['description']} {record['category']}".lower()
+        ]
         LAST_SEARCH_RESULTS = results
         return results
 

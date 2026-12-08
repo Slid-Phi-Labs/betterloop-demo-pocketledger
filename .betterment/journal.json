@@ -262,5 +262,38 @@
       "export_ms": 10.932
     },
     "bench_exit": 0
+  },
+  {
+    "label": "pass 07/12: validate inputs and stabilize CLI errors",
+    "time": "2026-12-08T15:23:17",
+    "sha": "fa8822c",
+    "tests_pass": true,
+    "test_exit": 0,
+    "test_tail": [
+      "22 passed in 3.07s"
+    ],
+    "gates": [
+      {
+        "cmd": [
+          "python",
+          "-m",
+          "compileall",
+          "-q",
+          "src",
+          "tests",
+          "demo",
+          "bench.py"
+        ],
+        "exit": 0,
+        "tail": []
+      }
+    ],
+    "bench": {
+      "load_ms": 10.879,
+      "search_ms": 6765.12,
+      "report_ms": 4735.517,
+      "export_ms": 38.75
+    },
+    "bench_exit": 0
   }
 ]
