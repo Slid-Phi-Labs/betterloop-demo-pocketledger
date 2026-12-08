@@ -196,5 +196,38 @@
       "export_ms": 6.822
     },
     "bench_exit": 0
+  },
+  {
+    "label": "pass 05/12: store money as exact integer cents",
+    "time": "2026-12-08T14:05:55",
+    "sha": "a1ce34f",
+    "tests_pass": true,
+    "test_exit": 0,
+    "test_tail": [
+      "18 passed in 2.01s"
+    ],
+    "gates": [
+      {
+        "cmd": [
+          "python",
+          "-m",
+          "compileall",
+          "-q",
+          "src",
+          "tests",
+          "demo",
+          "bench.py"
+        ],
+        "exit": 0,
+        "tail": []
+      }
+    ],
+    "bench": {
+      "load_ms": 7.88,
+      "search_ms": 2099.098,
+      "report_ms": 988.748,
+      "export_ms": 10.139
+    },
+    "bench_exit": 0
   }
 ]

@@ -227,8 +227,7 @@ class Ledger:
         # category aggregation instead of doing one pass.
         for record in self.data["expenses"]:
             when = _parse_date(record["date"])
-            # Baseline defect D06: <= includes the first day of next month.
-            if start <= when <= end:
+            if start <= when < end:
                 selected.append(record)
 
         categories = {}
