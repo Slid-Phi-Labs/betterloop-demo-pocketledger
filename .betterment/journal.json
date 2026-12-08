@@ -31,5 +31,38 @@
       "export_ms": 5.599
     },
     "bench_exit": 0
+  },
+  {
+    "label": "pass 01/12: atomic persistence and corrupt-data fail-closed",
+    "time": "2026-12-08T13:59:08",
+    "sha": "90026e8",
+    "tests_pass": true,
+    "test_exit": 0,
+    "test_tail": [
+      "8 passed in 0.06s"
+    ],
+    "gates": [
+      {
+        "cmd": [
+          "python",
+          "-m",
+          "compileall",
+          "-q",
+          "src",
+          "tests",
+          "demo",
+          "bench.py"
+        ],
+        "exit": 0,
+        "tail": []
+      }
+    ],
+    "bench": {
+      "load_ms": 2.513,
+      "search_ms": 1528.513,
+      "report_ms": 737.097,
+      "export_ms": 4.332
+    },
+    "bench_exit": 0
   }
 ]

@@ -23,6 +23,9 @@ def build_parser():
     add.add_argument("--description", required=True)
     add.add_argument("--id", dest="expense_id")
 
+    set_pin = sub.add_parser("set-pin", help="set or rotate the ledger PIN")
+    set_pin.add_argument("--new-pin", required=True)
+
     sub.add_parser("list", help="list expenses")
 
     search = sub.add_parser("search", help="search expenses")
@@ -42,6 +45,14 @@ def build_parser():
 def main(argv=None):
     args = build_parser().parse_args(argv)
     ledger = Ledger(args.db)
+
+    if args.command == "set-pin":
+        if ledger.has_pin() and not ledger.verify_pin(args.pin):
+            print("wrong current PIN", file=sys.stderr)
+            return 9
+        ledger.set_pin(args.new_pin)
+        print("PIN updated")
+        return 0
 
     # Baseline defect D08: bad input escapes as a traceback and errors do
     # not share a stable machine-readable contract.

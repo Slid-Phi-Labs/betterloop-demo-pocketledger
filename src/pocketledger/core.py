@@ -7,14 +7,17 @@ in DEMO.md. The betterment passes remove them one at a time under tests.
 from __future__ import annotations
 
 import csv
+import hashlib
+import hmac
 import json
 import os
+import secrets
 import tempfile
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
 
-DEFAULT_PIN = "1234"
+PBKDF2_ITERATIONS = 210_000
 DISCOUNT_THRESHOLD = 100.0
 DISCOUNT_RATE = 0.10
 TAX_RATE = 0.08
@@ -34,6 +37,19 @@ def money(value):
     return "$" + format(float(value), ".2f")
 
 
+def _hash_pin(pin, salt=None, iterations=PBKDF2_ITERATIONS):
+    salt_bytes = secrets.token_bytes(16) if salt is None else bytes.fromhex(salt)
+    digest = hashlib.pbkdf2_hmac(
+        "sha256", str(pin).encode("utf-8"), salt_bytes, int(iterations)
+    )
+    return {
+        "algo": "pbkdf2_sha256",
+        "iterations": int(iterations),
+        "salt": salt_bytes.hex(),
+        "hash": digest.hex(),
+    }
+
+
 class Ledger:
     def __init__(self, path):
         self.path = Path(path)
@@ -42,15 +58,20 @@ class Ledger:
     def _load_file(self):
         global LAST_SEARCH_RESULTS
         if not self.path.exists():
-            return {"pin": DEFAULT_PIN, "expenses": []}
+            return {"pin_hash": None, "expenses": []}
         try:
             with self.path.open("r", encoding="utf-8") as handle:
                 data = json.load(handle)
         except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
             raise LedgerError(f"corrupt database: {exc.__class__.__name__}") from exc
         if not isinstance(data, dict):
-            return {"pin": DEFAULT_PIN, "expenses": []}
-        data.setdefault("pin", DEFAULT_PIN)
+            raise LedgerError("corrupt database: root must be an object")
+        # Migrate a legacy plaintext PIN in memory. The next save persists
+        # only the salted hash; a fresh database has no default credential.
+        legacy_pin = data.pop("pin", None)
+        if legacy_pin is not None and not data.get("pin_hash"):
+            data["pin_hash"] = _hash_pin(legacy_pin)
+        data.setdefault("pin_hash", None)
         data.setdefault("expenses", [])
         return data
 
@@ -72,10 +93,24 @@ class Ledger:
                 pass
             raise
 
+    def has_pin(self):
+        return isinstance(self.data.get("pin_hash"), dict)
+
+    def set_pin(self, pin):
+        if not isinstance(pin, str) or not (4 <= len(pin) <= 64):
+            raise LedgerError("PIN must be 4-64 characters")
+        self.data["pin_hash"] = _hash_pin(pin)
+        self.save()
+
     def verify_pin(self, pin):
-        # Baseline defect D02: stored/default PIN is plaintext and compared
-        # with ordinary equality.
-        return str(pin) == str(self.data.get("pin", DEFAULT_PIN))
+        stored = self.data.get("pin_hash")
+        if not isinstance(stored, dict):
+            return False
+        try:
+            candidate = _hash_pin(pin, stored["salt"], stored["iterations"])
+        except Exception:
+            return False
+        return hmac.compare_digest(candidate["hash"], str(stored.get("hash", "")))
 
     def add_expense(self, spent_on, category, amount, description, expense_id=None):
         # Baseline defect D07: no amount, duplicate-id, or category checks.
