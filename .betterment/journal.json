@@ -427,5 +427,38 @@
       "export_ms": 10.275
     },
     "bench_exit": 0
+  },
+  {
+    "label": "pass 12/12: align docs, security policy, and release metadata",
+    "time": "2026-12-08T15:34:36",
+    "sha": "8d31557",
+    "tests_pass": true,
+    "test_exit": 0,
+    "test_tail": [
+      "29 passed in 3.23s"
+    ],
+    "gates": [
+      {
+        "cmd": [
+          "python",
+          "-m",
+          "compileall",
+          "-q",
+          "src",
+          "tests",
+          "demo",
+          "bench.py"
+        ],
+        "exit": 0,
+        "tail": []
+      }
+    ],
+    "bench": {
+      "load_ms": 7.817,
+      "search_ms": 0.551,
+      "report_ms": 20.988,
+      "export_ms": 9.522
+    },
+    "bench_exit": 0
   }
 ]
