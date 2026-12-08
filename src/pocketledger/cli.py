@@ -7,6 +7,7 @@ import json
 import os
 import sys
 
+from . import __version__
 from .core import Ledger, LedgerError, money
 
 
@@ -14,6 +15,8 @@ def build_parser():
     parser = argparse.ArgumentParser(prog="pocketledger", description="Local expenses")
     parser.add_argument("--db", default=os.environ.get("POCKETLEDGER_DB", "pocketledger.json"))
     parser.add_argument("--pin", default=os.environ.get("POCKETLEDGER_PIN", ""))
+    parser.add_argument("--json", action="store_true", help="emit JSON for list/search/export")
+    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
 
     add = sub.add_parser("add", help="add an expense")
@@ -77,17 +80,17 @@ def _dispatch(args):
         print("added " + json.dumps(record, sort_keys=True))
         return 0
 
-    if args.command == "list":
-        for record in ledger.list_expenses():
+    if args.command in {"list", "search"}:
+        records = ledger.list_expenses() if args.command == "list" else ledger.search(args.term)
+        records = sorted(records, key=lambda r: (r["date"], r["id"]))
+        if args.json:
+            print(json.dumps(records, indent=2, sort_keys=True))
+            return 0
+        for record in records:
             print(
                 f"{record['date']} {record['id']} {record['category']} "
                 f"{money(record['amount'])} {record['description']}"
             )
-        return 0
-
-    if args.command == "search":
-        for record in ledger.search(args.term):
-            print(json.dumps(record, sort_keys=True))
         return 0
 
     if args.command == "report":
@@ -103,7 +106,13 @@ def _dispatch(args):
             target = ledger.export_csv(args.name)
         else:
             target = ledger.export_json(args.name)
-        print(f"exported to {target}")
+        if args.json:
+            print(json.dumps(
+                {"exported_to": f"exports/{target.name}", "format": args.format},
+                sort_keys=True,
+            ))
+        else:
+            print(f"exported to exports/{target.name}")
         return 0
 
     return 2

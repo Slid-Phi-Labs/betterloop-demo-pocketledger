@@ -361,5 +361,38 @@
       "export_ms": 10.786
     },
     "bench_exit": 0
+  },
+  {
+    "label": "pass 10/12: unify discount and tax pricing policy",
+    "time": "2026-12-08T15:32:29",
+    "sha": "9fd852a",
+    "tests_pass": true,
+    "test_exit": 0,
+    "test_tail": [
+      "25 passed in 2.56s"
+    ],
+    "gates": [
+      {
+        "cmd": [
+          "python",
+          "-m",
+          "compileall",
+          "-q",
+          "src",
+          "tests",
+          "demo",
+          "bench.py"
+        ],
+        "exit": 0,
+        "tail": []
+      }
+    ],
+    "bench": {
+      "load_ms": 8.469,
+      "search_ms": 0.477,
+      "report_ms": 20.171,
+      "export_ms": 12.408
+    },
+    "bench_exit": 0
   }
 ]
