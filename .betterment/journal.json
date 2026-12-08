@@ -229,5 +229,38 @@
       "export_ms": 10.139
     },
     "bench_exit": 0
+  },
+  {
+    "label": "pass 06/12: correct monthly report boundaries",
+    "time": "2026-12-08T14:06:35",
+    "sha": "d382ce2",
+    "tests_pass": true,
+    "test_exit": 0,
+    "test_tail": [
+      "19 passed in 2.13s"
+    ],
+    "gates": [
+      {
+        "cmd": [
+          "python",
+          "-m",
+          "compileall",
+          "-q",
+          "src",
+          "tests",
+          "demo",
+          "bench.py"
+        ],
+        "exit": 0,
+        "tail": []
+      }
+    ],
+    "bench": {
+      "load_ms": 7.434,
+      "search_ms": 2171.587,
+      "report_ms": 1048.829,
+      "export_ms": 10.932
+    },
+    "bench_exit": 0
   }
 ]

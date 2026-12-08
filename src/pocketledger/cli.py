@@ -7,7 +7,7 @@ import json
 import os
 import sys
 
-from .core import Ledger, money
+from .core import Ledger, LedgerError, money
 
 
 def build_parser():
@@ -44,6 +44,14 @@ def build_parser():
 
 def main(argv=None):
     args = build_parser().parse_args(argv)
+    try:
+        return _dispatch(args)
+    except LedgerError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+
+
+def _dispatch(args):
     ledger = Ledger(args.db)
 
     if args.command == "set-pin":
@@ -54,10 +62,8 @@ def main(argv=None):
         print("PIN updated")
         return 0
 
-    # Baseline defect D08: bad input escapes as a traceback and errors do
-    # not share a stable machine-readable contract.
     if not ledger.verify_pin(args.pin):
-        print(f"wrong PIN for database {ledger.database_path()}", file=sys.stderr)
+        print("error: wrong PIN", file=sys.stderr)
         return 9
 
     if args.command == "add":

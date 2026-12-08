@@ -30,8 +30,10 @@ class LedgerError(RuntimeError):
 
 
 def _parse_date(value):
-    # Accepts sloppy input and lets datetime exceptions escape to callers.
-    return datetime.fromisoformat(str(value)).date()
+    try:
+        return datetime.strptime(str(value).strip(), "%Y-%m-%d").date()
+    except (TypeError, ValueError) as exc:
+        raise LedgerError("date must use YYYY-MM-DD") from exc
 
 
 def money(value):
@@ -177,14 +179,35 @@ class Ledger:
         return hmac.compare_digest(candidate["hash"], str(stored.get("hash", "")))
 
     def add_expense(self, spent_on, category, amount, description, expense_id=None):
-        # Baseline defect D07: no amount, duplicate-id, or category checks.
         when = _parse_date(spent_on)
+        clean_category = str(category)
+        clean_description = str(description)
+        if not clean_category.strip():
+            raise LedgerError("category must not be blank")
+        if not clean_description.strip():
+            raise LedgerError("description must not be blank")
+        amount_cents = _to_cents(amount)
+        if amount_cents <= 0:
+            raise LedgerError("amount must be positive")
+        existing_ids = {str(r.get("id")) for r in self.data["expenses"]}
+        if expense_id is not None:
+            clean_id = str(expense_id).strip()
+            if not clean_id:
+                raise LedgerError("expense id must not be blank")
+            if clean_id in existing_ids:
+                raise LedgerError("expense id already exists")
+        else:
+            next_no = len(existing_ids) + 1
+            clean_id = f"exp-{next_no}"
+            while clean_id in existing_ids:
+                next_no += 1
+                clean_id = f"exp-{next_no}"
         record = {
-            "id": expense_id or f"exp-{len(self.data['expenses']) + 1}",
+            "id": clean_id,
             "date": when.isoformat(),
-            "category": str(category),
-            "amount_cents": _to_cents(amount),
-            "description": str(description),
+            "category": clean_category,
+            "amount_cents": amount_cents,
+            "description": clean_description,
         }
         self.data["expenses"].append(record)
         self.save()
