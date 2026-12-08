@@ -9,6 +9,7 @@ from __future__ import annotations
 import csv
 import json
 import os
+import tempfile
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
@@ -45,9 +46,8 @@ class Ledger:
         try:
             with self.path.open("r", encoding="utf-8") as handle:
                 data = json.load(handle)
-        except Exception:
-            # Baseline defect D01: corrupt data silently becomes empty.
-            return {"pin": DEFAULT_PIN, "expenses": []}
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise LedgerError(f"corrupt database: {exc.__class__.__name__}") from exc
         if not isinstance(data, dict):
             return {"pin": DEFAULT_PIN, "expenses": []}
         data.setdefault("pin", DEFAULT_PIN)
@@ -56,10 +56,21 @@ class Ledger:
 
     def save(self):
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        # Baseline defect D01: direct overwrite; an interrupted write can
-        # leave a truncated database that the loader then treats as empty.
-        with self.path.open("w", encoding="utf-8") as handle:
-            json.dump(self.data, handle, indent=2)
+        fd, tmp_name = tempfile.mkstemp(
+            dir=str(self.path.parent), prefix=self.path.name + ".", suffix=".tmp"
+        )
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as handle:
+                json.dump(self.data, handle, indent=2)
+                handle.flush()
+                os.fsync(handle.fileno())
+            os.replace(tmp_name, self.path)
+        except Exception:
+            try:
+                os.unlink(tmp_name)
+            except OSError:
+                pass
+            raise
 
     def verify_pin(self, pin):
         # Baseline defect D02: stored/default PIN is plaintext and compared

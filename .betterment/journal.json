@@ -1,0 +1,35 @@
+[
+  {
+    "label": "baseline",
+    "time": "2026-12-08T13:57:22",
+    "sha": "17117b1",
+    "tests_pass": true,
+    "test_exit": 0,
+    "test_tail": [
+      "6 passed in 0.04s"
+    ],
+    "gates": [
+      {
+        "cmd": [
+          "python",
+          "-m",
+          "compileall",
+          "-q",
+          "src",
+          "tests",
+          "demo",
+          "bench.py"
+        ],
+        "exit": 0,
+        "tail": []
+      }
+    ],
+    "bench": {
+      "load_ms": 2.171,
+      "search_ms": 1695.559,
+      "report_ms": 757.494,
+      "export_ms": 5.599
+    },
+    "bench_exit": 0
+  }
+]
